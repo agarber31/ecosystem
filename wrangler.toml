@@ -1,0 +1,78 @@
+# Multi-Agent Orchestrator + Second Brain
+# Step 0: Cloudflare Workers project setup
+# Owner: Engineer
+# Date: 2026-08-14
+
+name = "agent-orchestrator"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ─── Static Assets (chat UI) ────────────────────────────────────────────────
+# Serves the chat UI HTML/CSS/JS at GET / from the assets/ directory.
+# run_worker_first routes all requests through the Worker fetch handler so
+# we can inject the API key into index.html. Non-HTML assets (CSS, JS, images)
+# fall through to env.ASSETS.fetch(request) unmodified.
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+
+# ─── CPU Limit ──────────────────────────────────────────────────────────────
+# Workers Paid plan default is 30s CPU time. Raised to 5 min for multi-agent
+# orchestration that may involve multiple LLM calls. Note: I/O time (fetch to
+# Anthropic/OpenAI APIs) does NOT count against this — only CPU time.
+[limits]
+cpu_ms = 300000
+
+# ─── D1 Database (Second Brain structured store) ────────────────────────────
+# Stores: raw documents, chunk metadata, task logs (observability).
+# Created via: wrangler d1 create second-brain
+[[d1_databases]]
+binding = "DB"
+database_name = "second-brain"
+database_id = ""  # ← fill in after `wrangler d1 create`
+
+# ─── Vectorize Index (Second Brain vector store) ────────────────────────────
+# Stores: embedding vectors for semantic retrieval.
+# Dimensions: 1536 (matches OpenAI text-embedding-3-small).
+# IMPORTANT: dimension is a ONE-WAY decision. Once the index is created, you
+# cannot change the dimension without recreating the index and re-ingesting
+# all content. See Tech Lead's architecture review (comet_message_id=2732145).
+# Created via: wrangler vectorize create second-brain-index --dimensions 1536 --metric cosine
+[[vectorize]]
+binding = "VECTORIZE"
+index_name = "second-brain-index"
+
+# ─── Durable Objects (session/task state + orchestrator) ────────────────────
+# The OrchestratorDO handles: coordinator logic, sub-agent dispatch (parallel
+# via Promise.allSettled), result merging, and SSE event emission.
+# One DO instance per session — single-threaded, no race conditions.
+[durable_objects]
+bindings = [
+  { name = "ORCHESTRATOR", class_name = "OrchestratorDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["OrchestratorDO"]
+
+# ─── Observability ──────────────────────────────────────────────────────────
+# Enable Workers Logs for debugging (替代 tail workers in dashboard).
+[observability]
+enabled = true
+
+# ─── Secrets (never in this file — use `wrangler secret put`) ───────────────
+# ANTHROPIC_API_KEY  — for LLM calls (Haiku default, Sonnet for hard tasks)
+# OPENAI_API_KEY     — for embeddings (text-embedding-3-small, 1536 dims)
+# API_KEY            — for single-user auth (Bearer token, injected into UI HTML)
+#
+# Set via:
+#   wrangler secret put ANTHROPIC_API_KEY
+#   wrangler secret put OPENAI_API_KEY
+#   wrangler secret put API_KEY
+#
+# For local dev, use .dev.vars (gitignored):
+#   ANTHROPIC_API_KEY=sk-ant-...
+#   OPENAI_API_KEY=sk-...
+#   API_KEY=local-dev-token

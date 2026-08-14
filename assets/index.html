@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Orchestrator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   Agent Orchestrator — Chat UI v2
+   Design direction: high-tech, polished, senior-designer aesthetic
+   ========================================================================== */
+
+:root {
+  /* Refined dark palette — not flat black, layered with subtle warmth */
+  --bg-base: #0a0a0f;
+  --bg-surface: #121218;
+  --bg-elevated: #1a1a24;
+  --bg-input: #16161e;
+  --bg-hover: #20202c;
+  --bg-glass: rgba(26, 26, 36, 0.72);
+
+  /* Text hierarchy — 4 levels */
+  --text-primary: #f4f4f8;
+  --text-secondary: #9494a8;
+  --text-tertiary: #5a5a6e;
+  --text-quaternary: #3a3a4a;
+
+  /* Borders — barely visible, defines structure without heaviness */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.09);
+  --border-active: rgba(255, 255, 255, 0.16);
+
+  /* Accent system — sophisticated, not generic blue */
+  --accent: #6366f1;        /* indigo — primary */
+  --accent-hover: #7c7ff5;
+  --accent-subtle: rgba(99, 102, 241, 0.12);
+  --accent-glow: rgba(99, 102, 241, 0.25);
+
+  /* Semantic colors — muted, not neon */
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.1);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.1);
+  --error: #f87171;
+  --error-bg: rgba(248, 113, 113, 0.1);
+  --info: #60a5fa;
+  --info-bg: rgba(96, 165, 250, 0.1);
+
+  /* Agent role colors — refined, distinguishable but harmonious */
+  --role-coordinator: #6366f1;  /* indigo */
+  --role-pm: #a855f7;           /* purple */
+  --role-engineer: #10b981;     /* emerald */
+  --role-designer: #f97316;     /* orange */
+  --role-research: #06b6d4;     /* cyan */
+  --role-qa: #ec4899;           /* pink */
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* Spacing scale — 4px base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radius — refined, not too round */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+
+  /* Shadows — layered, subtle */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 24px var(--accent-glow);
+
+  /* Transitions */
+  --t-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-spring: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Glass surfaces */
+  --glass-bg: rgba(22, 22, 32, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
+  letter-spacing: -0.01em;
+}
+
+/* Mesh-gradient ambient background — three-point radial, gives real depth */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 20%, rgba(168, 85, 247, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(6, 182, 212, 0.07) 0%, transparent 55%);
+  pointer-events: none;
+  z-index: 0;
+  animation: mesh-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes mesh-drift {
+  0%   { background-position: 0% 0%, 0% 0%, 0% 0%; }
+  100% { background-position: 2% 1%, -2% -1%, 1% -2%; }
+}
+
+/* ==========================================================================
+   APP LAYOUT
+   ========================================================================== */
+
+.app {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   SIDEBAR
+   ========================================================================== */
+
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Sidebar header — logo + new chat button */
+.sidebar-header {
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.sidebar-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--accent) 0%, #a855f7 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+}
+
+.sidebar-brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.sidebar-brand-version {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.sidebar-new-chat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 38px;
+  background: var(--accent-subtle);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: var(--r-md);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--t-base);
+}
+
+.sidebar-new-chat:hover {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.sidebar-new-chat svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Sidebar nav */
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-2);
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 2px;
+}
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-quaternary);
+  padding: var(--space-4) var(--space-3) var(--space-2);
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all var(--t-fast);
+  position: relative;
+}
+
+.sidebar-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-item.is-active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.sidebar-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+}
+
+.sidebar-item-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sidebar-item-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-item-time {
+  font-size: 10px;
+  color: var(--text-quaternary);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+/* Agent roster in sidebar */
+.sidebar-agent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all var(--t-fast);
+}
+
+.sidebar-agent:hover {
+  background: var(--bg-hover);
+}
+
+.sidebar-agent-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-agent-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.sidebar-agent-status {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-quaternary);
+}
+
+.sidebar-agent-status.is-active {
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.5);
+}
+
+/* Sidebar footer */
+.sidebar-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sidebar-footer-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--success), #10b981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-footer-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-footer-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sidebar-footer-plan {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.sidebar-footer-settings {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: all var(--t-fast);
+}
+
+.sidebar-footer-settings:hover {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   CHAT AREA
+   ========================================================================== */
+
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+/* Chat header — minimal, informative */
+.chat-header {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  backdrop-filter: blur(12px);
+  background: rgba(10, 10, 15, 0.8);
+}
+
+.chat-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chat-header-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--accent-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.chat-header-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.chat-header-subtitle {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chat-header-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.chat-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+
+.chat-stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.chat-stat-dot--success {
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.4);
+}
+
+.chat-stat-dot--info {
+  background: var(--info);
+}
+
+.chat-header-cmdk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-input);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all var(--t-base);
+}
+
+.chat-header-cmdk:hover {
+  border-color: var(--border-active);
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+
+.chat-header-cmdk kbd {
+  padding: 1px 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+/* ==========================================================================
+   BENTO GRID — HERO STATS STRIP
+   ========================================================================== */
+
+.bento-strip {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6) 0;
+  flex-shrink: 0;
+}
+
+.bento-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: all var(--t-base);
+  animation: msg-in var(--t-spring) backwards;
+}
+
+.bento-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-active), transparent);
+  opacity: 0;
+  transition: opacity var(--t-base);
+}
+
+.bento-card:hover {
+  border-color: var(--border-active);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.bento-card:hover::before {
+  opacity: 1;
+}
+
+.bento-card--featured {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.10) 0%, rgba(168, 85, 247, 0.06) 100%);
+  border-color: rgba(99, 102, 241, 0.22);
+}
+
+.bento-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bento-card-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-tertiary);
+}
+
+.bento-card-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bento-card-icon svg { width: 13px; height: 13px; }
+
+.bento-card-icon--indigo { background: var(--accent-subtle); color: var(--accent-hover); }
+.bento-card-icon--green { background: var(--success-bg); color: var(--success); }
+.bento-card-icon--amber { background: var(--warning-bg); color: var(--warning); }
+.bento-card-icon--cyan { background: rgba(6, 182, 212, 0.1); color: #22d3ee; }
+
+.bento-card-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.bento-card-value.mono { font-family: var(--font-mono); font-size: 21px; }
+
+.bento-card-trend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.bento-card-trend.up { color: var(--success); }
+.bento-card-trend.neutral { color: var(--text-tertiary); }
+
+.sparkline {
+  height: 26px;
+  margin-top: 2px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.spark-bar {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--accent-subtle);
+  transition: background var(--t-fast), height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bento-card--featured .spark-bar {
+  background: rgba(99, 102, 241, 0.35);
+}
+
+/* ==========================================================================
+   COMMAND PALETTE
+   ========================================================================== */
+
+.cmdk-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 6, 10, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+
+.cmdk-overlay.is-open {
+  display: flex;
+}
+
+.cmdk-panel {
+  width: 100%;
+  max-width: 560px;
+  background: rgba(26, 26, 36, 0.92);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border-active);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,0.03);
+  overflow: hidden;
+  animation: cmdk-in var(--t-spring) backwards;
+}
+
+@keyframes cmdk-in {
+  from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cmdk-input-row svg {
+  width: 16px; height: 16px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.cmdk-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.cmdk-input::placeholder { color: var(--text-quaternary); }
+
+.cmdk-esc {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-quaternary);
+  padding: 2px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.cmdk-list {
+  padding: var(--space-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.cmdk-group-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-quaternary);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--t-fast);
+}
+
+.cmdk-item:hover,
+.cmdk-item.is-selected {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.cmdk-item svg {
+  width: 15px; height: 15px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.cmdk-item-shortcut {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-quaternary);
+}
+
+/* ==========================================================================
+   CONVERSATION
+   ========================================================================== */
+
+.conversation {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.conversation::-webkit-scrollbar {
+  width: 6px;
+}
+.conversation::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 3px;
+}
+.conversation::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.conversation-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+}
+
+/* ==========================================================================
+   MESSAGES
+   ========================================================================== */
+
+.message {
+  margin-bottom: var(--space-8);
+  animation: msg-in var(--t-spring) backwards;
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.message-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.message-avatar--user {
+  background: linear-gradient(135deg, var(--success), #10b981);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(52, 211, 153, 0.25);
+}
+
+.message-avatar--coordinator {
+  background: linear-gradient(135deg, var(--accent), #818cf8);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+}
+
+.message-avatar--coordinator::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(99, 102, 241, 0.2);
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+.message-role {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.message-role--coordinator {
+  color: var(--accent);
+}
+
+.message-time {
+  font-size: 11px;
+  color: var(--text-quaternary);
+  font-family: var(--font-mono);
+  margin-left: auto;
+}
+
+.message-body {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  padding-left: 42px;
+  font-weight: 400;
+}
+
+.message-body p {
+  margin-bottom: var(--space-3);
+}
+
+.message-body p:last-child {
+  margin-bottom: 0;
+}
+
+.message-body strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.message-body code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--bg-elevated);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--info);
+  border: 1px solid var(--border-subtle);
+}
+
+.message-body pre {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--bg-surface);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: var(--space-3) 0;
+}
+
+.message-body pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-secondary);
+}
+
+/* User message — distinguished by alignment, not bubble */
+.message--user .message-header {
+  flex-direction: row-reverse;
+}
+
+.message--user .message-time {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.message--user .message-body {
+  text-align: right;
+  padding-left: 0;
+  padding-right: 42px;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   SECOND BRAIN BADGE
+   ========================================================================== */
+
+.brain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 12px;
+  background: var(--info-bg);
+  border: 1px solid rgba(96, 165, 250, 0.15);
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--info);
+  margin-left: 42px;
+  margin-bottom: var(--space-3);
+  transition: all var(--t-base);
+  cursor: default;
+}
+
+.brain-badge:hover {
+  background: rgba(96, 165, 250, 0.15);
+  border-color: rgba(96, 165, 250, 0.25);
+}
+
+.brain-badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.brain-badge-sources {
+  color: var(--text-tertiary);
+  margin-left: var(--space-1);
+}
+
+/* ==========================================================================
+   COORDINATOR PLAN CARD
+   ========================================================================== */
+
+.coordinator-plan {
+  margin-left: 42px;
+  margin-bottom: var(--space-4);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  animation: msg-in var(--t-spring) backwards;
+  animation-delay: 0.08s;
+}
+
+.coordinator-plan-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--accent-subtle);
+}
+
+.coordinator-plan-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+
+.coordinator-plan-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  padding: 2px 8px;
+  background: var(--bg-elevated);
+  border-radius: 10px;
+}
+
+.coordinator-plan-steps {
+  padding: var(--space-2);
+}
+
+.coordinator-plan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3);
+  border-radius: var(--r-sm);
+  transition: background var(--t-fast);
+}
+
+.coordinator-plan-step:hover {
+  background: var(--bg-hover);
+}
+
+.coordinator-plan-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  margin-top: 1px;
+}
+
+.coordinator-plan-step-content {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.coordinator-plan-step-content strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.coordinator-plan-step-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-right: var(--space-2);
+}
+
+.coordinator-plan-step-agent--pm { color: var(--role-pm); background: rgba(168, 85, 247, 0.1); }
+.coordinator-plan-step-agent--engineer { color: var(--role-engineer); background: rgba(16, 185, 129, 0.1); }
+.coordinator-plan-step-agent--designer { color: var(--role-designer); background: rgba(249, 115, 22, 0.1); }
+.coordinator-plan-step-agent--research { color: var(--role-research); background: rgba(6, 182, 212, 0.1); }
+
+/* ==========================================================================
+   SUB-AGENT ACTIVITY PANEL
+   ========================================================================== */
+
+.agent-activity {
+  margin-left: 42px;
+  margin-bottom: var(--space-5);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  animation: msg-in var(--t-spring) backwards;
+  animation-delay: 0.14s;
+}
+
+.agent-activity-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--t-fast);
+}
+
+.agent-activity-header:hover {
+  background: var(--bg-hover);
+}
+
+.agent-activity-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.agent-activity-title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.agent-activity-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  margin-left: auto;
+  padding: 2px 8px;
+  background: var(--bg-elevated);
+  border-radius: 10px;
+}
+
+.agent-activity-toggle {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  transition: transform var(--t-base);
+}
+
+.agent-activity.is-open .agent-activity-toggle {
+  transform: rotate(180deg);
+}
+
+.agent-activity-body {
+  display: none;
+}
+
+.agent-activity.is-open .agent-activity-body {
+  display: block;
+}
+
+/* Agent entry */
+.agent-entry {
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  transition: background var(--t-fast);
+  animation: msg-in var(--t-spring) backwards;
+}
+
+.agent-entry:nth-child(1) { animation-delay: 0.05s; }
+.agent-entry:nth-child(2) { animation-delay: 0.12s; }
+.agent-entry:nth-child(3) { animation-delay: 0.19s; }
+
+.agent-entry:first-child {
+  border-top: none;
+}
+
+.agent-entry:hover {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.agent-entry-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.agent-entry-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.agent-entry-avatar--pm { background: var(--role-pm); }
+.agent-entry-avatar--engineer { background: var(--role-engineer); }
+.agent-entry-avatar--designer { background: var(--role-designer); }
+.agent-entry-avatar--research { background: var(--role-research); }
+.agent-entry-avatar--qa { background: var(--role-qa); }
+
+.agent-entry-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.agent-entry-role {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+
+.agent-entry-status {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.agent-entry-status--running {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.agent-entry-status--running::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--info);
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.agent-entry-status--complete {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.agent-entry-status--error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.agent-entry-status--retried {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.agent-entry-status--skipped {
+  background: rgba(90, 90, 110, 0.1);
+  color: var(--text-tertiary);
+}
+
+.agent-entry-output {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding-left: 36px;
+}
+
+.agent-entry-output p {
+  margin-bottom: var(--space-2);
+}
+
+.agent-entry-output p:last-child {
+  margin-bottom: 0;
+}
+
+.agent-entry-output strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.agent-entry-output code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--bg-elevated);
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--info);
+}
+
+.agent-entry-output pre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--bg-base);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin: var(--space-2) 0;
+}
+
+.agent-entry--error .agent-entry-output {
+  color: var(--error);
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* Streaming cursor */
+.agent-entry--running .agent-entry-output::after {
+  content: '▋';
+  display: inline-block;
+  color: var(--info);
+  animation: cursor-blink 1s steps(2) infinite;
+  margin-left: 2px;
+  font-style: normal;
+}
+
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ==========================================================================
+   TYPING / MERGING INDICATOR
+   ========================================================================== */
+
+.merging-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: 42px;
+  margin-bottom: var(--space-4);
+}
+
+.merging-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.merging-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: merging-bounce 1.4s infinite ease-in-out;
+}
+
+.merging-dot:nth-child(2) { animation-delay: 0.15s; }
+.merging-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes merging-bounce {
+  0%, 80%, 100% { transform: scale(0.5); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.merging-text {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   INPUT AREA
+   ========================================================================== */
+
+.input-area {
+  flex-shrink: 0;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  background: var(--bg-base);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.input-inner {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  padding: var(--space-3) var(--space-4);
+  transition: all var(--t-base);
+  box-shadow: var(--shadow-sm);
+}
+
+.input-wrapper:focus-within {
+  border-color: rgba(99, 102, 241, 0.4);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.08), var(--shadow-sm);
+}
+
+.input-field {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none;
+  min-height: 24px;
+  max-height: 140px;
+  font-weight: 400;
+}
+
+.input-field::placeholder {
+  color: var(--text-quaternary);
+}
+
+.input-send {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--t-base);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+}
+
+.input-send:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+  transform: translateY(-1px);
+}
+
+.input-send:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.input-send:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-quaternary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.input-send svg {
+  width: 16px;
+  height: 16px;
+}
+
+.input-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: 11px;
+  color: var(--text-quaternary);
+  font-family: var(--font-mono);
+}
+
+.input-meta-kbd {
+  padding: 1px 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.input-meta-hint {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input-meta-hint-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+/* ==========================================================================
+   MOCKUP NOTE
+   ========================================================================== */
+
+.mockup-note {
+  max-width: 820px;
+  margin: 0 auto var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  background: var(--warning-bg);
+  border: 1px solid rgba(251, 191, 36, 0.15);
+  border-radius: var(--r-md);
+  font-size: 13px;
+  color: var(--warning);
+  line-height: 1.5;
+}
+
+.mockup-note strong {
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .conversation-inner {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .input-area {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .message-body,
+  .brain-badge,
+  .coordinator-plan,
+  .agent-activity,
+  .merging-indicator {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .message--user .message-body {
+    padding-right: 0;
+  }
+
+  .chat-header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .chat-header-stats {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-mark">A</div>
+        <div>
+          <div class="sidebar-brand-name">Orchestrator</div>
+          <div class="sidebar-brand-version">v0.1 · internal</div>
+        </div>
+      </div>
+      <button class="sidebar-new-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Task
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Sessions</div>
+      <div class="sidebar-item is-active">
+        <span class="sidebar-item-dot" style="background: var(--accent);"></span>
+        <span class="sidebar-item-text">Second Brain ingestion pipeline</span>
+        <span class="sidebar-item-time">now</span>
+      </div>
+      <div class="sidebar-item">
+        <span class="sidebar-item-dot" style="background: var(--text-quaternary);"></span>
+        <span class="sidebar-item-text">Notification system PRD</span>
+        <span class="sidebar-item-time">2h</span>
+      </div>
+      <div class="sidebar-item">
+        <span class="sidebar-item-dot" style="background: var(--text-quaternary);"></span>
+        <span class="sidebar-item-text">Debug DO state issue</span>
+        <span class="sidebar-item-time">1d</span>
+      </div>
+      <div class="sidebar-item">
+        <span class="sidebar-item-dot" style="background: var(--text-quaternary);"></span>
+        <span class="sidebar-item-text">Landing page hero design</span>
+        <span class="sidebar-item-time">3d</span>
+      </div>
+
+      <div class="sidebar-label">Agent Team</div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-coordinator);">C</div>
+        <span class="sidebar-agent-name">Coordinator</span>
+        <span class="sidebar-agent-status is-active"></span>
+      </div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-pm);">P</div>
+        <span class="sidebar-agent-name">Product Manager</span>
+        <span class="sidebar-agent-status is-active"></span>
+      </div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-engineer);">E</div>
+        <span class="sidebar-agent-name">Engineer</span>
+        <span class="sidebar-agent-status is-active"></span>
+      </div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-designer);">D</div>
+        <span class="sidebar-agent-name">Designer</span>
+        <span class="sidebar-agent-status"></span>
+      </div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-research);">R</div>
+        <span class="sidebar-agent-name">Research</span>
+        <span class="sidebar-agent-status is-active"></span>
+      </div>
+      <div class="sidebar-agent">
+        <div class="sidebar-agent-avatar" style="background: var(--role-qa);">Q</div>
+        <span class="sidebar-agent-name">QA Engineer</span>
+        <span class="sidebar-agent-status"></span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-avatar">D</div>
+      <div class="sidebar-footer-info">
+        <div class="sidebar-footer-name">Drew Garber</div>
+        <div class="sidebar-footer-plan">Single-user · dev</div>
+      </div>
+      <div class="sidebar-footer-settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ CHAT AREA ============ -->
+  <main class="chat-area">
+
+    <!-- Chat header -->
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-header-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div>
+          <div class="chat-header-title">Second Brain ingestion pipeline</div>
+          <div class="chat-header-subtitle">
+            <span class="chat-stat-dot chat-stat-dot--success"></span>
+            <span>3 agents active · session sess_abc123</span>
+          </div>
+        </div>
+      </div>
+      <div class="chat-header-stats">
+        <div class="chat-stat">
+          <span class="chat-stat-dot chat-stat-dot--success"></span>
+          <span>2.4s elapsed</span>
+        </div>
+        <div class="chat-stat">
+          <span>830 tokens · $0.003</span>
+        </div>
+        <div class="chat-header-cmdk" id="cmdkTrigger">
+          <span>Command palette</span>
+          <kbd>⌘K</kbd>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento grid hero stats -->
+    <div class="bento-strip">
+      <div class="bento-card bento-card--featured" style="animation-delay: 0s">
+        <div class="bento-card-head">
+          <span class="bento-card-label">Active Session</span>
+          <div class="bento-card-icon bento-card-icon--indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 8v4M12 12l-4 4M12 12l4 4"/></svg>
+          </div>
+        </div>
+        <div class="bento-card-value">3 agents</div>
+        <div class="bento-card-trend up">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 15l-6-6-6 6"/></svg>
+          <span>1 running · 2 complete</span>
+        </div>
+      </div>
+      <div class="bento-card" style="animation-delay: 0.04s">
+        <div class="bento-card-head">
+          <span class="bento-card-label">Elapsed</span>
+          <div class="bento-card-icon bento-card-icon--cyan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+        </div>
+        <div class="bento-card-value mono">3.1s</div>
+        <div class="sparkline">
+          <div class="spark-bar" style="height: 20%"></div>
+          <div class="spark-bar" style="height: 35%"></div>
+          <div class="spark-bar" style="height: 30%"></div>
+          <div class="spark-bar" style="height: 55%"></div>
+          <div class="spark-bar" style="height: 45%"></div>
+          <div class="spark-bar" style="height: 70%"></div>
+          <div class="spark-bar" style="height: 60%"></div>
+        </div>
+      </div>
+      <div class="bento-card" style="animation-delay: 0.08s">
+        <div class="bento-card-head">
+          <span class="bento-card-label">Tokens</span>
+          <div class="bento-card-icon bento-card-icon--amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+          </div>
+        </div>
+        <div class="bento-card-value mono">830</div>
+        <div class="bento-card-trend neutral">
+          <span>$0.003 est. cost</span>
+        </div>
+      </div>
+      <div class="bento-card" style="animation-delay: 0.12s">
+        <div class="bento-card-head">
+          <span class="bento-card-label">Second Brain</span>
+          <div class="bento-card-icon bento-card-icon--green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 2A2.5 2.5 0 0112 4.5v15a2.5 2.5 0 01-4.96.44 2.5 2.5 0 01-2.96-3.08 3 3 0 01-.34-5.58 2.5 2.5 0 011.32-4.24 2.5 2.5 0 014.44-1.04z"/></svg>
+          </div>
+        </div>
+        <div class="bento-card-value">5 notes</div>
+        <div class="bento-card-trend up">
+          <span>3 sources retrieved</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conversation -->
+    <div class="conversation">
+      <div class="conversation-inner">
+
+        <!-- Mockup note -->
+        <div class="mockup-note">
+          <strong>Mockup v3:</strong> Taking it further — glassmorphic cards (blur + saturate), animated mesh-gradient background, a bento-grid stats strip with sparklines, a working command palette (try ⌘K or click the trigger in the header), and spring-curve entrance animations throughout. Full agent orchestration flow and SSE event mapping unchanged from the approved contract.
+        </div>
+
+        <!-- User message -->
+        <div class="message message--user">
+          <div class="message-header">
+            <div class="message-avatar message-avatar--user">D</div>
+            <span class="message-role">Drew</span>
+            <span class="message-time">01:44</span>
+          </div>
+          <div class="message-body">
+            <p>Build the Second Brain ingestion pipeline. It needs to accept text — notes, docs, pasted content — chunk it into ~300-500 token pieces, generate embeddings, and store the vectors + metadata in Vectorize with the raw content in D1.</p>
+          </div>
+        </div>
+
+        <!-- Coordinator response -->
+        <div class="message">
+          <div class="message-header">
+            <div class="message-avatar message-avatar--coordinator">C</div>
+            <span class="message-role message-role--coordinator">Coordinator</span>
+            <span class="message-time">01:44</span>
+          </div>
+          <div class="message-body">
+            <p>I'll break this into sub-tasks and dispatch to specialized agents. Here's my execution plan:</p>
+          </div>
+
+          <!-- Coordinator plan card -->
+          <div class="coordinator-plan">
+            <div class="coordinator-plan-header">
+              <span class="coordinator-plan-title">Execution Plan</span>
+              <span class="coordinator-plan-badge">parallel</span>
+            </div>
+            <div class="coordinator-plan-steps">
+              <div class="coordinator-plan-step">
+                <span class="coordinator-plan-step-num">1</span>
+                <div class="coordinator-plan-step-content">
+                  <span class="coordinator-plan-step-agent coordinator-plan-step-agent--research">Research</span>
+                  Check Second Brain for existing notes on Vectorize patterns, chunking best practices, and prior ingestion work
+                </div>
+              </div>
+              <div class="coordinator-plan-step">
+                <span class="coordinator-plan-step-num">2</span>
+                <div class="coordinator-plan-step-content">
+                  <span class="coordinator-plan-step-agent coordinator-plan-step-agent--pm">PM</span>
+                  Define acceptance criteria — what does "working" look like for this pipeline?
+                </div>
+              </div>
+              <div class="coordinator-plan-step">
+                <span class="coordinator-plan-step-num">3</span>
+                <div class="coordinator-plan-step-content">
+                  <span class="coordinator-plan-step-agent coordinator-plan-step-agent--engineer">Engineer</span>
+                  Design the ingestion pipeline architecture: chunking strategy, embedding API integration, Vectorize + D1 storage schema
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Second Brain badge -->
+          <div class="brain-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9.5 2A2.5 2.5 0 0112 4.5v15a2.5 2.5 0 01-4.96.44 2.5 2.5 0 01-2.96-3.08 3 3 0 01-.34-5.58 2.5 2.5 0 011.32-4.24 2.5 2.5 0 014.44-1.04z"/>
+              <path d="M14.5 2A2.5 2.5 0 0012 4.5v15a2.5 2.5 0 004.96.44 2.5 2.5 0 002.96-3.08 3 3 0 00.34-5.58 2.5 2.5 0 00-1.32-4.24 2.5 2.5 0 00-4.44-1.04z"/>
+            </svg>
+            <span>5 notes retrieved from Second Brain</span>
+            <span class="brain-badge-sources">· 3 sources</span>
+          </div>
+        </div>
+
+        <!-- Sub-agent activity panel -->
+        <div class="agent-activity is-open">
+          <div class="agent-activity-header">
+            <div class="agent-activity-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
+                <path d="M12 8v4M12 12l-4 4M12 12l4 4"/>
+              </svg>
+              Agent Activity
+            </div>
+            <span class="agent-activity-count">3 dispatched</span>
+            <span class="agent-activity-toggle">▾</span>
+          </div>
+          <div class="agent-activity-body">
+
+            <!-- Research agent -->
+            <div class="agent-entry">
+              <div class="agent-entry-header">
+                <div class="agent-entry-avatar agent-entry-avatar--research">R</div>
+                <span class="agent-entry-name">Research</span>
+                <span class="agent-entry-role">second-brain-retrieval</span>
+                <span class="agent-entry-status agent-entry-status--complete">complete · 0.8s · 120 tok</span>
+              </div>
+              <div class="agent-entry-output">
+                <p>Found <strong>5 relevant notes</strong> in Second Brain:</p>
+                <p>· <code>"Vectorize chunking strategy"</code> (2026-07-22) — recommends 400-token chunks with 50-token overlap</p>
+                <p>· <code>"D1 schema for content storage"</code> (2026-08-01) — draft schema with source, date, tags columns</p>
+                <p>· <code>"Embedding API comparison"</code> (2026-08-05) — text-embedding-3-small selected, 1536 dims, $0.02/1M tokens</p>
+              </div>
+            </div>
+
+            <!-- PM agent -->
+            <div class="agent-entry">
+              <div class="agent-entry-header">
+                <div class="agent-entry-avatar agent-entry-avatar--pm">P</div>
+                <span class="agent-entry-name">Product Manager</span>
+                <span class="agent-entry-role">acceptance-criteria</span>
+                <span class="agent-entry-status agent-entry-status--complete">complete · 1.2s · 310 tok</span>
+              </div>
+              <div class="agent-entry-output">
+                <p><strong>Acceptance criteria for ingestion pipeline:</strong></p>
+                <p>1. Accepts plain text + markdown via API (<code>POST /api/ingest</code>)<br>
+                2. Chunks into 300-500 token pieces with 50-token overlap<br>
+                3. Generates embeddings via <code>text-embedding-3-small</code><br>
+                4. Stores vectors in Vectorize, raw content + metadata in D1<br>
+                5. Retrieval returns top-k relevant chunks for a given query<br>
+                6. Ingestion of 100 pages completes in under 30 seconds</p>
+              </div>
+            </div>
+
+            <!-- Engineer agent (running, with streaming cursor) -->
+            <div class="agent-entry agent-entry--running">
+              <div class="agent-entry-header">
+                <div class="agent-entry-avatar agent-entry-avatar--engineer">E</div>
+                <span class="agent-entry-name">Engineer</span>
+                <span class="agent-entry-role">architecture + code</span>
+                <span class="agent-entry-status agent-entry-status--running">running · 3.1s</span>
+              </div>
+              <div class="agent-entry-output">
+                <p>Designing the pipeline based on Second Brain notes and PM's acceptance criteria. Using 400-token chunks with 50-token overlap per prior research.</p>
+                <pre><code>// ingestion.ts (draft)
+async function ingest(text: string, metadata: Meta) {
+  const chunks = chunkText(text, 400, 50);
+  const embeddings = await embed(chunks);
+  await vectorize.insert(embeddings, chunks, metadata);
+  await d1.prepare('INSERT INTO documents...').bind(...).run();
+}</code></pre>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Merging indicator -->
+        <div class="merging-indicator">
+          <div class="merging-dots">
+            <span class="merging-dot"></span>
+            <span class="merging-dot"></span>
+            <span class="merging-dot"></span>
+          </div>
+          <span class="merging-text">Synthesizing results from 3 agents…</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Input area -->
+    <div class="input-area">
+      <div class="input-inner">
+        <div class="input-wrapper">
+          <textarea class="input-field" placeholder="Describe a task for the agent team…" rows="1"></textarea>
+          <button class="input-send" disabled aria-label="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="input-meta">
+          <span><span class="input-meta-kbd">⏎</span> send</span>
+          <span><span class="input-meta-kbd">Shift+⏎</span> newline</span>
+          <span class="input-meta-hint">
+            <span class="input-meta-hint-dot"></span>
+            Coordinator routes to the right agents automatically
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+</div>
+
+<!-- ============ COMMAND PALETTE ============ -->
+<div class="cmdk-overlay" id="cmdkOverlay">
+  <div class="cmdk-panel">
+    <div class="cmdk-input-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="cmdk-input" placeholder="Search sessions, agents, or run a command…" autofocus>
+      <span class="cmdk-esc">ESC</span>
+    </div>
+    <div class="cmdk-list">
+      <div class="cmdk-group-label">Sessions</div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Second Brain ingestion pipeline</span>
+        <span class="cmdk-item-shortcut">now</span>
+      </div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Notification system PRD</span>
+        <span class="cmdk-item-shortcut">2h</span>
+      </div>
+      <div class="cmdk-group-label">Agents</div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 8v4M12 12l-4 4M12 12l4 4"/></svg>
+        <span>View Agent Roster</span>
+      </div>
+      <div class="cmdk-group-label">Actions</div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>New Task</span>
+        <span class="cmdk-item-shortcut">⌘N</span>
+      </div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>View Task History</span>
+      </div>
+      <div class="cmdk-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Cost Report</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Command palette: ⌘K / Ctrl+K to open, Esc to close, click trigger, click outside
+  var cmdkOverlay = document.getElementById('cmdkOverlay');
+  var cmdkTrigger = document.getElementById('cmdkTrigger');
+
+  function openCmdk() {
+    cmdkOverlay.classList.add('is-open');
+    var input = cmdkOverlay.querySelector('.cmdk-input');
+    if (input) setTimeout(function () { input.focus(); }, 0);
+  }
+  function closeCmdk() {
+    cmdkOverlay.classList.remove('is-open');
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCmdk();
+    }
+    if (e.key === 'Escape') {
+      closeCmdk();
+    }
+  });
+
+  if (cmdkTrigger) cmdkTrigger.addEventListener('click', openCmdk);
+  cmdkOverlay.addEventListener('click', function (e) {
+    if (e.target === cmdkOverlay) closeCmdk();
+  });
+
+  // Animate sparkline bars in on load (spring easing already in CSS transition)
+  window.addEventListener('load', function () {
+    document.querySelectorAll('.spark-bar').forEach(function (bar) {
+      var target = bar.style.height;
+      bar.style.height = '0%';
+      setTimeout(function () { bar.style.height = target; }, 250);
+    });
+  });
+</script>
+
+</body>
+</html>
